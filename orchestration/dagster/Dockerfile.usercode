@@ -2,6 +2,10 @@ FROM python:3.11-slim
 WORKDIR /app
 COPY orchestration/dagster/requirements.txt .
 RUN pip install --no-cache-dir --timeout=600 --retries=5 -r requirements.txt
+# dbt lives in its own venv: dbt-core's protobuf pin conflicts with dagster 1.7.7.
+# duckdb is pinned to match the API and the Dagster assets (file format compatibility).
+RUN python -m venv /opt/dbt && \
+    /opt/dbt/bin/pip install --no-cache-dir --timeout=600 --retries=5 dbt-core==1.12.7 dbt-duckdb==1.9.1 duckdb==1.1.0
 COPY orchestration/dagster/ .
 COPY great_expectations/ ./great_expectations/
 ENV DAGSTER_HOME=/app/dagster_home

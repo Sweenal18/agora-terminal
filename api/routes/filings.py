@@ -10,7 +10,7 @@ from groq import Groq
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
-DUCKDB_PATH = "/app/transform/dbt/agora.duckdb"
+DUCKDB_PATH = os.getenv("DUCKDB_PATH", "/app/transform/dbt/agora.duckdb")
 EDGAR_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
 EDGAR_FILING_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{accession_plain}/{filename}"
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")

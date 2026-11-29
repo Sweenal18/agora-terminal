@@ -10,6 +10,7 @@ volumes:
   questdb-data:
   postgres-data:
   connect-data:
+  duckdb-snapshot:
 
 services:
 
@@ -235,7 +236,9 @@ services:
     environment:
       QUESTDB_HOST: questdb
       QUESTDB_PG_PORT: "8812"
-      DUCKDB_PATH: /app/transform/dbt/agora.duckdb
+      # Read-only snapshot published by Dagster (api_read_snapshot asset), so the
+      # API never contends with pipeline writers for the DuckDB lock.
+      DUCKDB_PATH: /app/snapshot/agora.duckdb
       FRED_API_KEY: ${FRED_API_KEY:-}
       POLYGON_API_KEY: ${POLYGON_API_KEY:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
@@ -244,6 +247,7 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-https://agora-terminal.com}
     volumes:
       - ../../transform/dbt:/app/transform/dbt
+      - duckdb-snapshot:/app/snapshot:ro
     restart: on-failure
 
   dagster-user-code:
@@ -261,6 +265,7 @@ services:
       DAGSTER_PG_HOST: postgres
       DAGSTER_PG_DB: agora
       DUCKDB_PATH: /app/transform/dbt/agora.duckdb
+      DUCKDB_SNAPSHOT_PATH: /app/snapshot/agora.duckdb
       BRONZE_FILE: /app/polygon_bronze.jsonl
       FMP_API_KEY: ${FMP_API_KEY:-}
       FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
@@ -268,6 +273,7 @@ services:
     volumes:
       - ../../transform/dbt:/app/transform/dbt
       - ../../polygon_bronze.jsonl:/app/polygon_bronze.jsonl
+      - duckdb-snapshot:/app/snapshot
     depends_on:
       postgres:
         condition: service_healthy

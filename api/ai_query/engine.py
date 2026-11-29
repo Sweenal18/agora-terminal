@@ -14,7 +14,7 @@ from typing import Any
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-DUCKDB_PATH = "/app/transform/dbt/agora.duckdb"
+DUCKDB_PATH = os.getenv("DUCKDB_PATH", "/app/transform/dbt/agora.duckdb")
 MODEL = "llama-3.1-8b-instant"
 
 SCHEMA_CONTEXT = """
