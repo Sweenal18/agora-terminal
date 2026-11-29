@@ -133,22 +133,26 @@ def silver_equity_fundamentals(context: AssetExecutionContext):
     if not FINNHUB_API_KEY:
         raise ValueError("FINNHUB_API_KEY not set -- set it in infra/docker/.env")
 
-    conn = duckdb.connect(DUCKDB_PATH)
-    create_table(conn)
-    success = 0
-
     # Load full symbol universe -- Finnhub has no daily cap, 60 calls/min
-    # 2 endpoints per symbol = ~17 min for 502 symbols at 1s sleep
+    # 2 endpoints per symbol = ~17 min for 502 symbols at 1s sleep.
+    # DuckDB allows only one writer, so never hold a write connection during the
+    # fetch loop: it would lock out the API and other assets for the whole run.
     try:
-        SYMBOLS = [r[0] for r in conn.execute("""
-            SELECT DISTINCT symbol
-            FROM main.silver_equity_ohlcv_daily
-            ORDER BY symbol
-        """).fetchall()]
+        conn_ro = duckdb.connect(DUCKDB_PATH, read_only=True)
+        try:
+            SYMBOLS = [r[0] for r in conn_ro.execute("""
+                SELECT DISTINCT symbol
+                FROM main.silver_equity_ohlcv_daily
+                ORDER BY symbol
+            """).fetchall()]
+        finally:
+            conn_ro.close()
         context.log.info(f"Loaded {len(SYMBOLS)} symbols from silver_equity_ohlcv_daily")
     except Exception as e:
         context.log.warning(f"Could not load symbols from DB: {e}. Falling back to empty list.")
         SYMBOLS = []
+
+    rows = []
 
     for i, symbol in enumerate(SYMBOLS):
         context.log.info(f"[{i+1}/{len(SYMBOLS)}] Fetching {symbol}")
@@ -168,7 +172,7 @@ def silver_equity_fundamentals(context: AssetExecutionContext):
         market_cap_raw = safe_float(profile.get("marketCapitalization"))
         market_cap = market_cap_raw * 1_000_000 if market_cap_raw else None
 
-        upsert(conn, {
+        rows.append({
             "symbol":               symbol,
             "company_name":         profile.get("name"),
             "sector":               profile.get("finnhubIndustry"),
@@ -195,10 +199,17 @@ def silver_equity_fundamentals(context: AssetExecutionContext):
             "employees":            safe_int(profile.get("employeeTotal")),
             "website":              profile.get("weburl"),
         })
-        success += 1
-        context.log.info(f"  Saved {symbol} -- {profile.get('name')} ({profile.get('finnhubIndustry')})")
+        context.log.info(f"  Fetched {symbol} -- {profile.get('name')} ({profile.get('finnhubIndustry')})")
         time.sleep(1.0)  # 60 calls/min limit -- 1s sleep keeps us at ~2 calls/s (profile + metrics)
 
-    conn.close()
+    # Short write window: open, upsert everything, close.
+    conn = duckdb.connect(DUCKDB_PATH)
+    try:
+        create_table(conn)
+        for row in rows:
+            upsert(conn, row)
+    finally:
+        conn.close()
+    success = len(rows)
     context.log.info(f"Done. {success}/{len(SYMBOLS)} symbols saved")
     return {"records_written": success}
