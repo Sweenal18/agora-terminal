@@ -270,6 +270,9 @@ services:
       FMP_API_KEY: ${FMP_API_KEY:-}
       FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
       FRED_API_KEY: ${FRED_API_KEY:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      ALERT_TO_EMAIL: ${ALERT_TO_EMAIL:-}
+      ALERT_FROM_EMAIL: ${ALERT_FROM_EMAIL:-alerts@agora-terminal.com}
     volumes:
       - ../../transform/dbt:/app/transform/dbt
       - ../../polygon_bronze.jsonl:/app/polygon_bronze.jsonl

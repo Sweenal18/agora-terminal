@@ -1,12 +1,16 @@
+import os
 import sys
 import requests
 from datetime import datetime
 
-RESEND_API_KEY = "re_d5YKQTBr_MauCmbp7csTU4QEzJL48dUc8"
-FROM_EMAIL = "alerts@agora-terminal.com"
-TO_EMAIL = "sweenalbandodcar1@gmail.com"
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "")
+FROM_EMAIL = os.getenv("ALERT_FROM_EMAIL", "alerts@agora-terminal.com")
+TO_EMAIL = os.getenv("ALERT_TO_EMAIL", "")
 
 def send_alert(subject, body):
+    if not RESEND_API_KEY or not TO_EMAIL:
+        print("Alert not sent: set RESEND_API_KEY and ALERT_TO_EMAIL")
+        return False
     res = requests.post(
         "https://api.resend.com/emails",
         headers={

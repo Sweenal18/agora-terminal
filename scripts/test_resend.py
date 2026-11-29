@@ -1,6 +1,8 @@
+import os
+
 import requests
 
-RESEND_API_KEY = "re_d5YKQTBr_MauCmbp7csTU4QEzJL48dUc8"
+RESEND_API_KEY = os.environ["RESEND_API_KEY"]
 
 res = requests.post(
     "https://api.resend.com/emails",
@@ -10,7 +12,7 @@ res = requests.post(
     },
     json={
         "from": "alerts@agora-terminal.com",
-        "to": ["sweenalbandodcar1@gmail.com"],
+        "to": [os.environ["ALERT_TO_EMAIL"]],
         "subject": "Test from Agora Terminal",
         "html": "<p>Pipeline alerting is working.</p>"
     },
