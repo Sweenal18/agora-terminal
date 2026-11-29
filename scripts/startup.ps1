@@ -12,6 +12,11 @@ Set-Location $projectRoot
 docker compose -f infra/docker/docker-compose.yml up -d
 Start-Sleep -Seconds 5
 
+# Step 1.5 - Start Cloudflare Tunnel
+Write-Host "[1.5/5] Starting Cloudflare Tunnel..." -ForegroundColor Yellow
+Start-Job -ScriptBlock { & 'C:\Users\Sweetan Bandodkar\cloudflared.exe' tunnel run agora-api } | Out-Null
+Start-Sleep -Seconds 3
+
 # Step 2 - Start dashboard server
 Write-Host "[2/5] Starting dashboard server..." -ForegroundColor Yellow
 Start-Job -ScriptBlock { 
